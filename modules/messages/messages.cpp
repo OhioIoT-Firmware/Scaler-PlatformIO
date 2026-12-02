@@ -15,12 +15,8 @@ Messages messages;
 
 void Messages::set_settings_handler(SettingsHandler h)   { _settings_handler      = h; }
 void Messages::set_command_handler(CommandHandler h)     { _command_handler       = h; }
-void Messages::set_ota_handler(OtaStartHandler h)        { _ota_handler           = h; }
 void Messages::set_clear_counter_handler(TrackedActionHandler h){ _clear_counter_handler = h; }
 void Messages::set_restart_handler(TrackedActionHandler h)      { _restart_handler       = h; }
-void Messages::set_ota_abort_handler(ActionHandler h)    { _ota_abort_handler     = h; }
-void Messages::set_ota_accept_handler(ActionHandler h)   { _ota_accept_handler    = h; }
-void Messages::set_ota_rollback_handler(ActionHandler h) { _ota_rollback_handler  = h; }
 
 
 // group namespace subscriptions are built in the mqtt module on each connect and are not stored here
@@ -105,19 +101,6 @@ bool Messages::main_handler(char* topic, char* payload) {
 		}
 
 
-	// OTA ++++++++++++++++++++++++++++++++++++++
-
-		if (strcmp(third_elem, "ota") == 0) {
-			Serial.println("\t@@ got an OTA update");
-			if (messages._ota_handler) {
-				// fourth_elem is the group_name (from topic).
-				// payload is the auth_key (raw string, not JSON).
-				messages._ota_handler(fourth_elem, payload);
-				return true;
-			}
-		}
-
-
 	// SYSTEM COUNTERS ++++++++++++++++++++++++++++++++++++++
 	// Topic: ~/~/clear_counters or ~/~/clear_counters/{code}.  fourth_elem
 	// was already parsed at the top of this function — empty string if no
@@ -142,32 +125,6 @@ bool Messages::main_handler(char* topic, char* payload) {
 		if (strcmp(third_elem, "restart") == 0) {
 			if (messages._restart_handler) {
 				messages._restart_handler(fourth_elem);
-				return true;
-			}
-		}
-
-
-	// OTA LIFECYCLE ACTIONS ++++++++++++++++++++++++++++++++++++++
-	// Parameterless, same shape as restart.  Single-segment topics, so they do
-	// NOT collide with the ~/~/ota/{group} start route (which matches "ota").
-
-		if (strcmp(third_elem, "ota_abort") == 0) {
-			if (messages._ota_abort_handler) {
-				messages._ota_abort_handler();
-				return true;
-			}
-		}
-
-		if (strcmp(third_elem, "ota_accept") == 0) {
-			if (messages._ota_accept_handler) {
-				messages._ota_accept_handler();
-				return true;
-			}
-		}
-
-		if (strcmp(third_elem, "ota_rollback") == 0) {
-			if (messages._ota_rollback_handler) {
-				messages._ota_rollback_handler();
 				return true;
 			}
 		}

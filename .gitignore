@@ -1,5 +1,3 @@
-.pio/
-.vscode/
-**/*credentials.h
-.env*
-*.env
+.pio
+.vscode
+src/credentials.h
