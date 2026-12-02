@@ -2,9 +2,9 @@
 
 The **Scaler** tier of the OhioIoT firmware SDK for ESP32.
 
-Connecting is simple: add the library, enter your WiFi and OhioIoT credentials, and upload.  There is no device registration.  The SDK keeps WiFi connected (it retries every 10 seconds) and keeps MQTT connected (it retries with backoff).
+Connecting is simple: add the library, enter your WiFi and OhioIoT credentials, and upload.  There is no device registration.  The SDK keeps WiFi connected (it retries every 10 seconds) and keeps MQTT connected (it retries every 5 seconds).
 
-Requirements: arduino-esp32 core **2.0.17** and PubSubClient 2.8 or later.  Core 3.x is not supported.
+Requirements: PubSubClient 2.8 or later.  PlatformIO defaults to `espressif32@8.0.0` (Arduino core 3.3.12), with `espressif32@7.1.3` (core 2.0.17) as the commented alternative in `platformio.ini`.  The Arduino IDE tiers work on core 3.3.12 (recommended) and 2.0.17.
 
 Docs for this tier: [ohioiot.com/docs/code-samples/scaler](https://ohioiot.com/docs/code-samples/scaler).  Using an AI coding tool?  Point it at this repo and [AGENTS.md](AGENTS.md).
 
@@ -143,6 +143,18 @@ The controller lives in `lib/controller/`.  It quarterbacks the modules in `modu
 `src/main.cpp` and `lib/controller/` are yours to edit.  Leave the folders under `modules/` as they shipped.  Other libraries can sit in `lib/` beside the controller.
 
 You do not need to edit the controller for this to work.  It is plain, readable source.  Open it any time to see how the pieces fit together, or tweak it to change how the framework behaves.  Nothing here is a black box.
+
+## Notes
+
+To print the Arduino core version at boot:
+
+```cpp
+Serial.printf("%d.%d.%d\n", ESP_ARDUINO_VERSION_MAJOR, ESP_ARDUINO_VERSION_MINOR, ESP_ARDUINO_VERSION_PATCH);
+```
+
+On PlatformIO, build flags that change the broker must be `MQTT_HOST` and `MQTT_PORT` (not `WIFI_*`).  Anything else falls back to the OhioIoT cloud broker.
+
+On Windows, compile once in PowerShell so PlatformIO can install its tools.  After that, Git Bash is fine.  Don't launch VS Code from Git Bash; Espressif's tools refuse MSYS/MinGW.
 
 *Find video tutorials on making IoT systems at the [YouTube channel](https://www.youtube.com/@ohioiot).*
 
