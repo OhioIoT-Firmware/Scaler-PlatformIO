@@ -6,11 +6,9 @@
 #include "mqtt.h"
 
 
-
 Router::Router() {}
 
 Router router;
-
 
 
 void Router::set_settings_handler(SettingsHandler h)   { _settings_handler      = h; }
@@ -19,23 +17,12 @@ void Router::set_clear_counter_handler(TrackedActionHandler h){ _clear_counter_h
 void Router::set_restart_handler(TrackedActionHandler h)      { _restart_handler       = h; }
 
 
-// group namespace subscriptions are built in the mqtt module on each connect and are not stored here
-
-
-
 bool Router::main_handler(char* topic, char* payload) {
-
-	/*
-		the router is an administrative wrapper between incoming MQTT messages
-		and the user's handlers.  It parses the topic, dispatches to the right
-		handler, and publishes response topics based on success / failure.
-	*/
 
 
 	Serial.print("\n\t### Message:");
 	router._print_message(topic, payload);
 
-    // with a username the route is the third segment and without one it is the second
     int first = mqtt.has_username() ? 2 : 1;
 
 	char third_elem[40], fourth_elem[40], fifth_elem[40], error[128];
@@ -44,17 +31,8 @@ bool Router::main_handler(char* topic, char* payload) {
     router._get_segment(topic, first + 2, fifth_elem, sizeof(fifth_elem));
 
 
-	// SETTINGS UPDATES ++++++++++++++++++++++++++++++++++++++
-
 		if (strcmp(third_elem, "settings") == 0) {
 			Serial.println("\t@@ got a settings update");
-			// fourth_elem is the setting's key (from ~/~/settings/{key});
-			// payload is the raw new value.  Settings topics are framework-
-			// owned, so a registered handler always claims the message —
-			// even when the update is refused.  The handler (installed by
-			// the controller) applies the update and echoes the value the
-			// device holds afterward, which is what feeds the twin and
-			// keeps the dashboard honest.
 			if (router._settings_handler) {
 				router._settings_handler(fourth_elem, payload);
 				return true;
@@ -62,12 +40,10 @@ bool Router::main_handler(char* topic, char* payload) {
 		}
 
 
-	// COMMANDS ++++++++++++++++++++++++++++++++++++++
-
 		if (strcmp(third_elem, "command") == 0) {
 			Serial.println("\t@@ got a command");
 
-			error[0] = '\0';                        // clear the error buffer before each call
+			error[0] = '\0';
 			bool claimed = false;
 
 			if (router._command_handler) {
@@ -80,15 +56,13 @@ bool Router::main_handler(char* topic, char* payload) {
 
 				char response_topic[100];
 				const char * outcome = succeeded ? "success" : "fail";
-				int wrote;
+				size_t wrote = strlcpy(response_topic, "~/~/response/command/", sizeof(response_topic));
 				if (fifth_elem[0]) {
-					wrote = snprintf(response_topic, sizeof(response_topic),
-					                 "~/~/response/command/%s/%s", fifth_elem, outcome);
-				} else {
-					wrote = snprintf(response_topic, sizeof(response_topic),
-					                 "~/~/response/command/%s", outcome);
+					wrote = strlcat(response_topic, fifth_elem, sizeof(response_topic));
+					wrote = strlcat(response_topic, "/", sizeof(response_topic));
 				}
-				if (wrote < 0 || (size_t)wrote >= sizeof(response_topic)) {
+				wrote = strlcat(response_topic, outcome, sizeof(response_topic));
+				if (wrote >= sizeof(response_topic)) {
 					Serial.println("\txx command response topic too long — not published");
 				} else {
 					mqtt.publish(response_topic, succeeded ? "" : error);
@@ -97,17 +71,9 @@ bool Router::main_handler(char* topic, char* payload) {
 			} else {
 				Serial.println("comamnd not claimed by the device");
 			}
-			// not claimed — fall through to user handler / default below
 		}
 
 
-	// SYSTEM COUNTERS ++++++++++++++++++++++++++++++++++++++
-	// Topic: ~/~/clear_counters or ~/~/clear_counters/{code}.  fourth_elem
-	// was already parsed at the top of this function — empty string if no
-	// code segment was present.  Response (if any) is published by the
-	// registered handler itself, isolated under .../response/clear_counters/...
-	// — never .../response/command/..., so it can't be confused with the
-	// generic command-response channel.
 
 		if (strcmp(third_elem, "clear_counters") == 0) {
 			if (router._clear_counter_handler) {
@@ -117,11 +83,6 @@ bool Router::main_handler(char* topic, char* payload) {
 		}
 
 
-	// RESTART ++++++++++++++++++++++++++++++++++++++
-	// Topic: ~/~/restart or ~/~/restart/{code}.  Same code-passing as
-	// clear_counters above.  Response (if any) is published by the
-	// registered handler under .../response/restart/..., before it reboots.
-
 		if (strcmp(third_elem, "restart") == 0) {
 			if (router._restart_handler) {
 				router._restart_handler(fourth_elem);
@@ -130,11 +91,6 @@ bool Router::main_handler(char* topic, char* payload) {
 		}
 
 
-	// NOTHING CLAIMED IT ++++++++++++++++++++++++++++++++++++++
-	//
-	// No framework route matched.  Return false so mqtt falls through to the
-	// user's raw handler (mqtt.set_callback), if they set one.  If they didn't,
-	// the message is simply ignored — the user owns un-routed traffic.
 
 	return false;
 
