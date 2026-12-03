@@ -4,7 +4,6 @@
 
 #include <stdint.h>
 
-// tier headers the sketch reaches through this file
 #include "mqtt.h"
 #include "router.h"
 
