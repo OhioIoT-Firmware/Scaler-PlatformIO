@@ -13,7 +13,7 @@
 #include "ca_cert.h"
 #include "device_id.h"
 #include "events.h"
-#include "messages.h"
+#include "router.h"
 #include "metrics.h"
 #include "monitor.h"
 #include "mqtt.h"
@@ -89,19 +89,19 @@ void Controller::setup(const char * wifi_ssid, const char * wifi_pass, const cha
 	mqtt.set_std_subscriptions(std_subscription_list);
 
 
-	messages.set_clear_counter_handler([](const char* code) {
+	router.set_clear_counter_handler([](const char* code) {
 		events.reset_all();   // wipes everything including starts and brown_outs
 		monitor.refresh_counters();
 	});
 
-	messages.set_restart_handler([](const char* code) {
+	router.set_restart_handler([](const char* code) {
 		Serial.println("\n\t### RESTARTING ###\n");
 		events.flush();		// persist any RAM-only counts before we go down; no-op if nothing pending
 		WiFi.disconnect();	// tell the router we left, so the next boot isn't a stale session
 		delay(100);
 		ESP.restart();
 	});
-	mqtt.set_std_callback(messages.main_handler);	// router gets first look; user's raw handler runs for anything it doesn't claim
+	mqtt.set_std_callback(router.main_handler);	// router gets first look; user's raw handler runs for anything it doesn't claim
 
 }
 

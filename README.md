@@ -109,7 +109,7 @@ The device id is generated once, on first boot, from the hardware random number 
 | `wifi_tools` | connects to WiFi and retries every 10 seconds |
 | `mqtt` | connects to the broker, publishes, and subscribes |
 | `events` | counts boots, drops, and retries, saved in NVS |
-| `messages` | routes incoming topics to handlers |
+| `router` | routes incoming topics to handlers |
 | `metrics` | reads chip, memory, signal, and uptime |
 | `monitor` | publishes identity and a heartbeat |
 | `json` | builds small JSON objects in a char buffer |
@@ -130,7 +130,7 @@ modules/
     wifi_tools/
     mqtt/
     events/
-    messages/
+    router/
     metrics/
     monitor/
     json/

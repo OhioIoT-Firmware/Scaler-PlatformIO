@@ -1,47 +1,47 @@
 
 
-#include "messages.h"
+#include "router.h"
 
 #include "Arduino.h"
 #include "mqtt.h"
 
 
 
-Messages::Messages() {}
+Router::Router() {}
 
-Messages messages;
+Router router;
 
 
 
-void Messages::set_settings_handler(SettingsHandler h)   { _settings_handler      = h; }
-void Messages::set_command_handler(CommandHandler h)     { _command_handler       = h; }
-void Messages::set_clear_counter_handler(TrackedActionHandler h){ _clear_counter_handler = h; }
-void Messages::set_restart_handler(TrackedActionHandler h)      { _restart_handler       = h; }
+void Router::set_settings_handler(SettingsHandler h)   { _settings_handler      = h; }
+void Router::set_command_handler(CommandHandler h)     { _command_handler       = h; }
+void Router::set_clear_counter_handler(TrackedActionHandler h){ _clear_counter_handler = h; }
+void Router::set_restart_handler(TrackedActionHandler h)      { _restart_handler       = h; }
 
 
 // group namespace subscriptions are built in the mqtt module on each connect and are not stored here
 
 
 
-bool Messages::main_handler(char* topic, char* payload) {
+bool Router::main_handler(char* topic, char* payload) {
 
 	/*
-		Messages is an administrative wrapper between incoming MQTT messages
+		the router is an administrative wrapper between incoming MQTT messages
 		and the user's handlers.  It parses the topic, dispatches to the right
 		handler, and publishes response topics based on success / failure.
 	*/
 
 
 	Serial.print("\n\t### Message:");
-	messages._print_message(topic, payload);
+	router._print_message(topic, payload);
 
     // with a username the route is the third segment and without one it is the second
     int first = mqtt.has_username() ? 2 : 1;
 
 	char third_elem[40], fourth_elem[40], fifth_elem[40], error[128];
-    messages._get_segment(topic, first, third_elem, sizeof(third_elem));
-    messages._get_segment(topic, first + 1, fourth_elem, sizeof(fourth_elem));
-    messages._get_segment(topic, first + 2, fifth_elem, sizeof(fifth_elem));
+    router._get_segment(topic, first, third_elem, sizeof(third_elem));
+    router._get_segment(topic, first + 1, fourth_elem, sizeof(fourth_elem));
+    router._get_segment(topic, first + 2, fifth_elem, sizeof(fifth_elem));
 
 
 	// SETTINGS UPDATES ++++++++++++++++++++++++++++++++++++++
@@ -55,8 +55,8 @@ bool Messages::main_handler(char* topic, char* payload) {
 			// the controller) applies the update and echoes the value the
 			// device holds afterward, which is what feeds the twin and
 			// keeps the dashboard honest.
-			if (messages._settings_handler) {
-				messages._settings_handler(fourth_elem, payload);
+			if (router._settings_handler) {
+				router._settings_handler(fourth_elem, payload);
 				return true;
 			}
 		}
@@ -70,8 +70,8 @@ bool Messages::main_handler(char* topic, char* payload) {
 			error[0] = '\0';                        // clear the error buffer before each call
 			bool claimed = false;
 
-			if (messages._command_handler) {
-				claimed = messages._command_handler(fourth_elem, payload, error);
+			if (router._command_handler) {
+				claimed = router._command_handler(fourth_elem, payload, error);
 			}
 
 			if (claimed) {
@@ -110,8 +110,8 @@ bool Messages::main_handler(char* topic, char* payload) {
 	// generic command-response channel.
 
 		if (strcmp(third_elem, "clear_counters") == 0) {
-			if (messages._clear_counter_handler) {
-				messages._clear_counter_handler(fourth_elem);
+			if (router._clear_counter_handler) {
+				router._clear_counter_handler(fourth_elem);
 				return true;
 			}
 		}
@@ -123,8 +123,8 @@ bool Messages::main_handler(char* topic, char* payload) {
 	// registered handler under .../response/restart/..., before it reboots.
 
 		if (strcmp(third_elem, "restart") == 0) {
-			if (messages._restart_handler) {
-				messages._restart_handler(fourth_elem);
+			if (router._restart_handler) {
+				router._restart_handler(fourth_elem);
 				return true;
 			}
 		}
