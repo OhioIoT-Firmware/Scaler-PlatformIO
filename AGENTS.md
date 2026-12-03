@@ -14,7 +14,7 @@ This is the **Scaler** tier.  Tiers stack: Minimalist, then Scaler, then Champio
 - `src/credentials.h`: the four WiFi and MQTT values, copied from `src/credentials.template`.  It is git-ignored.
 - `lib/controller/`: the controller.  It runs the modules from `setup()` and `loop()`.
 - `modules/`: one folder per module.  Leave these as shipped.
-- `platformio.ini`: platform, PubSubClient, and optional build flags (`MQTT_HOST`, `MQTT_PORT`, `ALLOW_INSECURE_MQTT`, `MQTT_BUFFER_SIZE`).
+- `platformio.ini`: platform, PubSubClient, and optional build flags (`MQTT_HOST`, `MQTT_PORT`, `ALLOW_INSECURE_MQTT`).
 
 ## How a sketch uses it
 
