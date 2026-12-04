@@ -20,6 +20,10 @@ class Controller {
 
 	private:
 
+		void _handle_ota_reporting();
+		void _report_boot_ota_outcome();
+		bool _boot_outcome_reported = false;
+
 
 };
 

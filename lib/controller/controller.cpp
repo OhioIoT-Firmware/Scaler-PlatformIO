@@ -11,6 +11,7 @@
 #include "metrics.h"
 #include "monitor.h"
 #include "mqtt.h"
+#include "ota.h"
 #include "wifi_tools.h"
 
 
@@ -41,6 +42,10 @@ Controller controller;
 
 static const char * std_subscription_list[] = {
 	"~/~/command/+",
+	"~/~/ota/+",
+	"~/~/ota_abort",
+	"~/~/ota_accept",
+	"~/~/ota_rollback",
 	"~/~/clear_counters",
 	"~/~/restart",
 	nullptr
@@ -60,6 +65,9 @@ void Controller::setup(const char * wifi_ssid, const char * wifi_pass, const cha
 	wifi_tools.begin(wifi_ssid, wifi_pass);
 
 	mqtt.setup(MQTT_HOST, MQTT_PORT, mqtt_user, mqtt_pass, deviceID, CA_CERT); 
+
+	ota.set_ca_cert(CA_CERT);   // controller owns the cert; inject same root CA into OTA
+	ota.initialize();           // start the post-boot rollback clock (see ota.cpp)
 
 	monitor.setup(8000);
 
@@ -81,6 +89,23 @@ void Controller::setup(const char * wifi_ssid, const char * wifi_pass, const cha
 		delay(100);
 		ESP.restart();
 	});
+
+	router.set_ota_handler([](const char* group_name, const char* auth_key) {
+		ota.update_firmware(group_name, auth_key);
+	});
+
+	router.set_ota_abort_handler([]() {
+		ota.abort();
+	});
+
+	router.set_ota_accept_handler([]() {
+		ota.mark_firmware_as_valid();
+		mqtt.publish("~/~/response/ota/accepted", ota.get_ota_group());
+	});
+
+	router.set_ota_rollback_handler([]() {
+		ota.rollback_and_reboot();
+	});
 	mqtt.set_std_callback(router.main_handler);
 
 }
@@ -97,6 +122,8 @@ void Controller::loop() {
 		if (mqtt.is_connected) {
 
 			monitor.send_heartbeat();
+
+			_report_boot_ota_outcome();
 
 			if (!namespaces_sent) {
 				mqtt.publish_namespaces();
@@ -137,7 +164,12 @@ void Controller::loop() {
 	
 	wifi_was_connected = wifi_tools.is_connected;
 	mqtt_was_connected = mqtt.is_connected;
-	
+
+	ota.check();
+
+	_handle_ota_reporting();
+
+	ota.rollback_if_not_verified_within_time();
 
 }
 

@@ -6,7 +6,7 @@ Notes for AI coding tools.  Read this before you review or change a sketch that 
 
 ESP32 firmware SDK that connects a device to the OhioIoT MQTT broker (`mqtt.ohioiot.com`, port 8883, TLS, CA built in).  Connecting is simple: add the library, enter WiFi and OhioIoT credentials, and there is no device registration.  The SDK keeps WiFi (fixed 10 second retry) and MQTT (fixed 5 second retry) connected.
 
-This is the **Scaler** tier.  Tiers stack: Minimalist, then Scaler, then Champion.  Modules in this tier: `controller`, `_certificates`, `device_id`, `wifi_tools`, `mqtt`, `events`, `router`, `metrics`, `monitor`, `json`.
+This is the **Scaler** tier.  Tiers stack: Minimalist, then Scaler, then Champion.  Modules in this tier: `controller`, `_certificates`, `device_id`, `wifi_tools`, `mqtt`, `events`, `router`, `metrics`, `monitor`, `json`, `ota`.
 
 ## Files that matter
 
@@ -36,6 +36,7 @@ The `router` sees each message first.  Anything it doesn't claim falls through t
 - Command handler, set with `router.set_command_handler(handler)`: `bool handler(const char * name, const char * payload, char * error)`.  Return true when the command is yours.  Leave `error` empty for success, or write the reason into it for failure.  The router then publishes `~/~/response/command/[{code}/]success` or `.../fail` with the error text.  Returning false means "not mine": no response, and the message falls through to your handler.
 - `~/~/clear_counters` clears the event counters.  `~/~/restart` restarts the device.
 - The monitor publishes device identity and a heartbeat to `~/~/status` on its own.
+- OTA: the app starts an update on `~/~/ota/{group}`.  The download runs in the background inside `controller.loop()`.  New firmware is accepted once it reaches MQTT, and it rolls back if that doesn't happen within 10 minutes.
 
 ## Requirements
 
@@ -52,7 +53,7 @@ The `router` sees each message first.  Anything it doesn't claim falls through t
 - `+` or `#` in a publish topic.  Wildcards are for subscriptions only.
 - Real WiFi or MQTT credentials committed or pasted into a chat.  Use placeholders.
 - Hard-coding a device id.  The SDK makes one on first boot (8 lowercase letters and digits) and keeps it in NVS.
-- Using features this tier doesn't ship.  Scaler has no OTA, provisioning, settings, power, counters, or flags.  Those are Champion only.
+- Using features this tier doesn't ship.  Scaler has no provisioning, settings, power, counters, or flags.  Those are Champion only.
 
 ## More
 

@@ -13,8 +13,12 @@ Router router;
 
 void Router::set_settings_handler(SettingsHandler h)   { _settings_handler      = h; }
 void Router::set_command_handler(CommandHandler h)     { _command_handler       = h; }
+void Router::set_ota_handler(OtaStartHandler h)        { _ota_handler           = h; }
 void Router::set_clear_counter_handler(TrackedActionHandler h){ _clear_counter_handler = h; }
 void Router::set_restart_handler(TrackedActionHandler h)      { _restart_handler       = h; }
+void Router::set_ota_abort_handler(ActionHandler h)    { _ota_abort_handler     = h; }
+void Router::set_ota_accept_handler(ActionHandler h)   { _ota_accept_handler    = h; }
+void Router::set_ota_rollback_handler(ActionHandler h) { _ota_rollback_handler  = h; }
 
 
 bool Router::main_handler(char* topic, char* payload) {
@@ -75,6 +79,16 @@ bool Router::main_handler(char* topic, char* payload) {
 
 
 
+		if (strcmp(third_elem, "ota") == 0) {
+			Serial.println("\t@@ got an OTA update");
+			if (router._ota_handler) {
+				router._ota_handler(fourth_elem, payload);
+				return true;
+			}
+		}
+
+
+
 		if (strcmp(third_elem, "clear_counters") == 0) {
 			if (router._clear_counter_handler) {
 				router._clear_counter_handler(fourth_elem);
@@ -86,6 +100,30 @@ bool Router::main_handler(char* topic, char* payload) {
 		if (strcmp(third_elem, "restart") == 0) {
 			if (router._restart_handler) {
 				router._restart_handler(fourth_elem);
+				return true;
+			}
+		}
+
+
+	// single-segment ota lifecycle topics must not collide with ~/~/ota/{group}
+
+		if (strcmp(third_elem, "ota_abort") == 0) {
+			if (router._ota_abort_handler) {
+				router._ota_abort_handler();
+				return true;
+			}
+		}
+
+		if (strcmp(third_elem, "ota_accept") == 0) {
+			if (router._ota_accept_handler) {
+				router._ota_accept_handler();
+				return true;
+			}
+		}
+
+		if (strcmp(third_elem, "ota_rollback") == 0) {
+			if (router._ota_rollback_handler) {
+				router._ota_rollback_handler();
 				return true;
 			}
 		}

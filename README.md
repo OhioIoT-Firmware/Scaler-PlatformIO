@@ -113,6 +113,7 @@ The device id is generated once, on first boot, from the hardware random number 
 | `metrics` | reads chip, memory, signal, and uptime |
 | `monitor` | publishes identity and a heartbeat |
 | `json` | builds small JSON objects in a char buffer |
+| `ota` | downloads firmware in the background and can roll back |
 
 ## Layout
 
@@ -134,6 +135,7 @@ modules/
     metrics/
     monitor/
     json/
+    ota/
 ```
 
 ## The Controller
