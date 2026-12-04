@@ -31,7 +31,7 @@
 #endif
 
 
-char wifi_ssid[WIFI_SSID_LEN];	// defined in wifi_tools.h
+char wifi_ssid[WIFI_SSID_LEN];
 char wifi_pass[WIFI_PASS_LEN];
 
 
@@ -66,8 +66,8 @@ void Controller::setup(const char * wifi_ssid, const char * wifi_pass, const cha
 
 	mqtt.setup(MQTT_HOST, MQTT_PORT, mqtt_user, mqtt_pass, deviceID, CA_CERT); 
 
-	ota.set_ca_cert(CA_CERT);   // controller owns the cert; inject same root CA into OTA
-	ota.initialize();           // start the post-boot rollback clock (see ota.cpp)
+	ota.set_ca_cert(CA_CERT);
+	ota.initialize();
 
 	monitor.setup(8000);
 
@@ -78,7 +78,7 @@ void Controller::setup(const char * wifi_ssid, const char * wifi_pass, const cha
 	mqtt.set_std_subscriptions(std_subscription_list);
 
 	router.set_clear_counter_handler([](const char* code) {
-		events.reset_all();   // wipes everything including starts and brown_outs
+		events.reset_all();
 		monitor.refresh_counters();
 	});
 
