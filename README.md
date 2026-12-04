@@ -4,7 +4,7 @@ The **Scaler** tier of the OhioIoT firmware SDK for ESP32.
 
 Connecting is simple: add the library, enter your WiFi and OhioIoT credentials, and upload.  There is no device registration.  The SDK keeps WiFi connected (it retries every 10 seconds) and keeps MQTT connected (it retries every 5 seconds).
 
-Requirements: PubSubClient 2.8 or later.  PlatformIO defaults to `espressif32@8.0.0` (Arduino core 3.3.12), with `espressif32@7.1.3` (core 2.0.17) as the commented alternative in `platformio.ini`.  The Arduino IDE tiers work on core 3.3.12 (recommended) and 2.0.17.
+Requirements: PubSubClient 2.8 or later.  PlatformIO defaults to `espressif32@8.0.0` (Arduino core 3.3.12).  The Arduino IDE tiers need core 3.3.12 or later.
 
 Docs for this tier: [ohioiot.com/docs/code-samples/scaler](https://ohioiot.com/docs/code-samples/scaler).  Using an AI coding tool?  Point it at this repo and [AGENTS.md](AGENTS.md).
 
