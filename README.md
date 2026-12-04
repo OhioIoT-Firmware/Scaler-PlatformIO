@@ -46,7 +46,9 @@ build_flags =
 
 Put this in `src/main.cpp`.  The four values live in `src/credentials.h`.
 
-`~/~/x` becomes `{user}/{device_id}/x`.  Publishing to `~/~/numb/<graph>/<field>` makes an automatic graph.
+`~/x` becomes `{user}/x`.  `~/~/x` becomes `{user}/{device_id}/x`.  `@` as a whole topic segment is the device id, so `@/inbox` becomes `{device_id}/inbox` and `~/sensors/@/temp` becomes `{user}/sensors/{device_id}/temp`.  `temp@desk` is left as written.  Publishing to `~/~/numb/<graph>/<field>` makes an automatic graph.
+
+The message handler receives the full topic, not the shorthand.  Compare it with `mqtt.matches(topic, "~/inbox")`.
 
 The SDK never calls `Serial.begin()`.  This sketch calls it so the Serial Monitor shows the incoming message.
 
@@ -57,14 +59,12 @@ The SDK never calls `Serial.begin()`.  This sketch calls it so the Serial Monito
 #include "controller.h"
 
 
-// inbox for this device
 static const char * subscription_list[] = {
-    "~/~/inbox",
+    "~/inbox",
     nullptr    // required end of the list
 };
 
 
-// runs when a message arrives
 void on_message(char * topic, char * payload) {
     Serial.println(payload);
 }
